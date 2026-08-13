@@ -1,0 +1,40 @@
+PHAN TICH VA THIET KE
+API QUAN LY SINH VIEN THEO LOP HOC
+
+1. Kien truc thu muc
+
+Du an duoc to chuc theo kien truc module hoa, tach rieng tung thanh phan theo dung quy uoc da dung o cac bai truoc:
+
+app/database.py: cau hinh engine, session, tu dong tao database neu chua ton tai
+app/exceptions.py: dinh nghia AppException va cac lop con (NotFoundException, ConflictException, BusinessException), dang ky Global Exception Handler
+app/response_utils.py: ham build_response dung chung cho moi API, dam bao dung 6 truong statusCode, message, data, error, timestamp, path
+app/models/: moi entity mot file rieng (classroom.py, student.py, user.py, user_profile.py, course.py, enrollment.py)
+app/schemas/: Pydantic schema cho tung entity, co ClassroomNested de long vao StudentResponse
+app/routers/student.py: dinh nghia 4 endpoint theo yeu cau de bai
+app/services/student.py: chua toan bo logic nghiep vu, tach rieng khoi router
+
+2. Quan he du lieu
+
+Users - UserProfile la quan he 1-1, khoa ngoai user_id trong bang user_profiles duoc danh dau unique.
+Classroom - Student la quan he 1-N, khoa ngoai class_id trong bang students tro ve classrooms.id.
+Student - Course la quan he N-N thong qua bang trung gian enrollments, co them cot enrollment_date.
+
+Phan API chinh cua bai tap chi tap trung vao quan he Classroom - Student nen 4 endpoint duoc xay dung xoay quanh hai bang nay, cac bang con lai (users, user_profiles, courses, enrollments) chi duoc dinh nghia model de the hien day du thiet ke co so du lieu nhu yeu cau.
+
+3. Xu ly nghiep vu khi them hoac cap nhat sinh vien
+
+Khi them moi sinh vien, he thong kiem tra tuan tu: lop hoc co ton tai hay khong, lop hoc co dang active hay khong, so luong sinh vien hien tai cua lop da dat max_students hay chua, ma sinh vien va email co bi trung khong. Neu bat ky dieu kien nao khong thoa, API tra ve loi nghiep vu tuong ung (404 cho khong ton tai, 400 cho lop day hoac ngung hoat dong, 409 cho trung du lieu).
+
+Khi cap nhat, he thong chi kiem tra lai tinh duy nhat cua student_code va email neu nguoi dung thuc su thay doi cac truong nay (dung exclude_unset=True). Neu nguoi dung doi class_id sang lop khac, he thong kiem tra lai dieu kien active va con cho trong lop moi truoc khi cho phep chuyen.
+
+4. Chuan hoa Response va xu ly loi
+
+Moi response deu di qua ham build_response de dam bao dung dinh dang 6 truong. Global Exception Handler duoc dang ky cho bon truong hop: AppException (loi nghiep vu tu dinh nghia), RequestValidationError (loi validate du lieu dau vao cua Pydantic, tra ve 422), StarletteHTTPException (cac loi HTTP mac dinh cua FastAPI), va Exception (loi he thong khong luong truoc duoc, tra ve 500).
+
+5. Huong dan chay thu
+
+Buoc 1: tao file .env dua tren .env.example, dien thong tin ket noi MySQL cua may.
+Buoc 2: cai dat thu vien bang lenh pip install -r requirements.txt.
+Buoc 3 (tuy chon): chay python seed_data.py de tao du lieu mau gom 3 lop hoc va 2 sinh vien.
+Buoc 4: chay lenh uvicorn app.main:app --reload de khoi dong server.
+Buoc 5: mo trinh duyet tai dia chi http://127.0.0.1:8000/docs de kiem thu API bang Swagger UI.
